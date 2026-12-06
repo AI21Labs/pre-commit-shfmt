@@ -112,3 +112,17 @@ def test_pipeline_in_command_substitution_inside_a_string_is_dedented(
     )
 
     assert _format(tmp_path, monkeypatch, text) == expected
+
+
+def test_syntax_error_reports_file_and_parser_diagnostic(tmp_path, monkeypatch, capsys):
+    target = tmp_path / "broken.sh"
+    text = "if true; then\n"
+    target.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["shfmt-dedent", str(target)])
+
+    assert shfmt_dedent.main() == 1
+
+    diagnostic = capsys.readouterr().err
+    assert diagnostic.startswith(f"{target}:1:")
+    assert "statement list" in diagnostic
+    assert target.read_text(encoding="utf-8") == text
