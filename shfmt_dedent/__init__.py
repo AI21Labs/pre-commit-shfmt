@@ -125,8 +125,17 @@ def _format_file(path: str) -> None:
 def main() -> int:
     # pre-commit passes filenames as argv; the shfmt flags are hard-coded above.
     files = [arg for arg in sys.argv[1:] if os.path.isfile(arg)]
-    for f in files:
-        _format_file(f)
+    for path in files:
+        try:
+            _format_file(path)
+        except subprocess.CalledProcessError as error:
+            diagnostic = (error.stderr or "").strip()
+            if diagnostic.startswith("<standard input>:"):
+                diagnostic = path + diagnostic.removeprefix("<standard input>")
+            else:
+                diagnostic = f"{path}: {diagnostic or error}"
+            print(diagnostic, file=sys.stderr)
+            return error.returncode
     return 0
 
 
